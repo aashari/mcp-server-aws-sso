@@ -1,3 +1,10 @@
+## [4.0.1](https://github.com/aashari/mcp-server-aws-sso/compare/v4.0.0...v4.0.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* HTTP mode serves this machine only unless MCP_HTTP_HOST and MCP_HTTP_TOKEN are set ([07adc4e](https://github.com/aashari/mcp-server-aws-sso/commit/07adc4e34f75cdc0531b6b6af717deef5c22a8d4))
+
 # [4.0.0](https://github.com/aashari/mcp-server-aws-sso/compare/v3.1.0...v4.0.0) (2026-02-04)
 
 
