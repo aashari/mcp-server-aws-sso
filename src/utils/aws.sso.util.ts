@@ -1,4 +1,4 @@
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 
 /**
  * Gets the default AWS region from environment variables or AWS CLI configuration
@@ -14,8 +14,9 @@ export function getDefaultAwsRegion(): string {
 	// If environment variables aren't set, try to get from AWS CLI config
 	try {
 		// Use the working AWS CLI binary path to avoid "cannot execute binary file" errors
-		const cliRegion = execSync(
-			'/usr/local/aws-cli/aws configure get region',
+		const cliRegion = execFileSync(
+			'/usr/local/aws-cli/aws',
+			['configure', 'get', 'region'],
 			{
 				encoding: 'utf8',
 			},

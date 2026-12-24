@@ -304,13 +304,28 @@ When integrated with AI assistants via MCP, the following tools are available:
   - Required: `accountId`, `roleName`, `command`
   - Optional: `region`
   - Automatically obtains and caches temporary credentials
-  - Supports any AWS CLI command
+  - Runs one AWS CLI command per call, without a shell (see [Command rules](#command-rules))
 
 - **`aws_sso_ec2_exec_command`**: Executes shell commands on EC2 instances via SSM
   - Required: `instanceId`, `accountId`, `roleName`, `command`
   - Optional: `region`
   - No SSH access required (uses AWS Systems Manager)
   - Instance must have SSM Agent installed
+
+### Command rules
+
+`aws_sso_exec_command` starts the AWS CLI directly, without a shell. The same rules apply to `exec-command`.
+
+| Does not work | Use instead |
+| --- | --- |
+| `aws ... \| jq ...`, `aws ... \| grep ...` | `--query '...'` and `--output`, or let your assistant filter the answer |
+| `aws ... && aws ...`, `aws ...; aws ...` | One call per command |
+| `aws ... > file` | Read the answer; the AWS CLI also has its own output file arguments |
+| `$VAR`, `$(...)`, `~`, `*` | The value itself, or an absolute path |
+| Programs other than `aws` | Your own terminal |
+| `aws configure set` and other changes to the AWS CLI configuration | Your own terminal |
+
+Quote values with spaces as in a terminal. The AWS CLI can still read and write local files, with your permissions, so connect a role that allows only what the assistant needs.
 
 ## CLI Commands
 

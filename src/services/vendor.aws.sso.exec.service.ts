@@ -1,18 +1,13 @@
 import { Logger } from '../utils/logger.util.js';
-// Import promisify and exec statically
-import { promisify } from 'node:util';
-import { exec as nodeExec } from 'node:child_process';
+import { parseAwsCommand, runProgram } from '../utils/command.util.js';
 import { getAwsCredentials } from './vendor.aws.sso.accounts.service.js';
 import { CommandExecutionResult } from '../controllers/aws.sso.exec.types.js';
 
 const logger = Logger.forContext('services/vendor.aws.sso.exec.service.ts');
 
-// Create promisified version once
-const exec = promisify(nodeExec);
-
 // Define interface for expected exec error properties
 interface ExecError extends Error {
-	code?: number;
+	code?: number | string;
 	stdout?: string;
 	stderr?: string;
 }
@@ -56,6 +51,9 @@ async function executeCommand(
 		throw new Error('Command is required');
 	}
 
+	// Refuse anything but one AWS CLI command before credentials are fetched
+	const args = parseAwsCommand(commandString);
+
 	try {
 		// Get credentials for the account and role
 		const credentials = await getAwsCredentials({
@@ -96,7 +94,7 @@ async function executeCommand(
 		}
 
 		// Execute the command
-		const result = await executeChildProcess(commandString, processEnv);
+		const result = await executeChildProcess(args, processEnv);
 		methodLogger.debug('Command execution completed', {
 			exitCode: result.exitCode,
 			stdoutBytes: result.stdout.length,
@@ -144,28 +142,25 @@ async function executeCommand(
 }
 
 /**
- * Execute child process with the given command and arguments
+ * Run the AWS CLI with the given arguments and collect its output
  *
- * Helper function to spawn a child process and collect its output.
+ * The CLI is started directly, never through a shell, so the command text cannot name another program.
  *
- * @param {string} commandString - Command string to execute via shell
+ * @param {string[]} args - Arguments for the AWS CLI
  * @param {NodeJS.ProcessEnv} env - Environment variables for the process
  * @returns {Promise<CommandExecutionResult>} Command execution result
  */
 async function executeChildProcess(
-	commandString: string,
+	args: string[],
 	env: NodeJS.ProcessEnv,
 ): Promise<CommandExecutionResult> {
 	const methodLogger = logger.forMethod('executeChildProcess');
-	methodLogger.debug('Executing child process via shell', {
-		command: commandString,
-	});
+	methodLogger.debug('Starting the AWS CLI', { args });
 
 	try {
-		// Execute using exec, which uses a shell
-		const { stdout, stderr } = await exec(commandString, { env });
+		const { stdout, stderr } = await runProgram('aws', args, env);
 
-		methodLogger.debug('Shell command completed successfully', {
+		methodLogger.debug('AWS CLI completed successfully', {
 			stdoutLength: stdout.length,
 			stderrLength: stderr.length,
 		});
@@ -173,11 +168,11 @@ async function executeChildProcess(
 		return {
 			stdout,
 			stderr,
-			exitCode: 0, // exec throws on non-zero exit code
+			exitCode: 0, // a non-zero exit code throws
 		};
 	} catch (error) {
-		// Handle errors from exec (includes non-zero exit codes)
-		methodLogger.error('Shell command execution failed', { error });
+		// Includes non-zero exit codes
+		methodLogger.error('AWS CLI execution failed', { error });
 
 		let exitCode = 1;
 		let stdout = '';
@@ -191,6 +186,14 @@ async function executeChildProcess(
 				typeof execError.stdout === 'string' ? execError.stdout : '';
 			stderr =
 				typeof execError.stderr === 'string' ? execError.stderr : '';
+			if (execError.code === 'ENOENT') {
+				exitCode = 127;
+				stderr =
+					'AWS CLI not found. Install AWS CLI v2 and make sure "aws" is on the PATH.';
+			} else if (!stderr && typeof execError.code !== 'number') {
+				// Not started, killed, or too much output: say why
+				stderr = execError.message;
+			}
 		} else if (error instanceof Error) {
 			// Fallback for generic Errors
 			stderr = error.message;

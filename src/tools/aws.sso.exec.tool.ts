@@ -80,6 +80,8 @@ Prerequisites:
 - AWS CLI MUST be installed on the system
 - AWS SSO must be configured
 
+One AWS CLI command per call, run without a shell: pipes, \`&&\`, redirects, variables and wildcards do not work. Filter with \`--query\`; quote values with spaces.
+
 Required: \`accountId\`, \`roleName\`, \`command\`
 Optional: \`region\`
 

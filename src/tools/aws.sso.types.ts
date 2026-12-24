@@ -82,7 +82,7 @@ export const ExecCommandToolArgs = z.object({
 		.string()
 		.min(1)
 		.describe(
-			'AWS CLI command to execute (e.g., "aws s3 ls", "aws ec2 describe-instances"). Include the full command string exactly as you would type it in a terminal. For complex commands with quotes, ensure proper escaping (e.g., "aws ec2 run-instances --image-id ami-12345 --tag-specifications \'ResourceType=instance,Tags=[{Key=Name,Value=TestInstance}]\'"). The AWS CLI must be installed on the system where the MCP server is running.',
+			'AWS CLI command to execute (e.g., "aws s3 ls", "aws ec2 describe-instances"). It must be one command that starts with "aws"; it runs without a shell, so pipes, &&, redirects, variables and wildcards do not work. For complex commands with quotes, ensure proper escaping (e.g., "aws ec2 run-instances --image-id ami-12345 --tag-specifications \'ResourceType=instance,Tags=[{Key=Name,Value=TestInstance}]\'"). The AWS CLI must be installed on the system where the MCP server is running.',
 		),
 });
 
