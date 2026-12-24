@@ -1,3 +1,19 @@
+# [5.0.0](https://github.com/aashari/mcp-server-aws-sso/compare/v4.0.1...v5.0.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* run AWS CLI commands without a shell ([e54fc94](https://github.com/aashari/mcp-server-aws-sso/commit/e54fc94e3486fc4cb39e3b1ae07b8f45147d2d19))
+
+
+### BREAKING CHANGES
+
+* `aws_sso_exec_command` and `exec-command` run one AWS CLI
+command per call, without a shell. Pipes, `&&`, `;`, redirects, variables,
+`~`, wildcards, programs other than `aws`, and commands that change the AWS
+CLI configuration no longer work. Filter with `--query`, make one call per
+command, and write values and paths in full. See "Command rules" in the README.
+
 ## [4.0.1](https://github.com/aashari/mcp-server-aws-sso/compare/v4.0.0...v4.0.1) (2026-12-24)
 
 
