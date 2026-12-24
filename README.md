@@ -218,7 +218,7 @@ Ask your AI assistant:
 
 This server supports two transport modes for different integration scenarios:
 
-### STDIO Transport (Default for MCP Clients)
+### STDIO Transport (Default)
 - Traditional subprocess communication via stdin/stdout
 - Ideal for local AI assistant integrations (Claude Desktop, Cursor AI)
 - Uses pipe-based communication for direct MCP protocol exchange
@@ -231,8 +231,8 @@ TRANSPORT_MODE=stdio npx @aashari/mcp-server-aws-sso
 npm run mcp:stdio
 ```
 
-### HTTP Transport (Default for Server Mode)
-- Modern HTTP-based transport with Server-Sent Events (SSE)
+### HTTP Transport
+- Streamable HTTP, one POST per message
 - Supports multiple concurrent connections
 - Better for web-based integrations and development
 - Runs on port 3000 by default (configurable via PORT env var)
@@ -240,7 +240,7 @@ npm run mcp:stdio
 - Health check: http://localhost:3000/
 
 ```bash
-# Run with HTTP transport (default when no CLI args)
+# Run with HTTP transport
 TRANSPORT_MODE=http npx @aashari/mcp-server-aws-sso
 
 # Using npm scripts (after installation)
@@ -250,11 +250,23 @@ npm run mcp:http
 npm run mcp:inspect
 ```
 
+HTTP mode serves this machine only. The server uses your own credentials, so it listens on `127.0.0.1` and refuses requests from web pages and unknown host names.
+
+To let other machines in, set both:
+
+| Variable | Meaning |
+| --- | --- |
+| `MCP_HTTP_HOST` | Address to listen on, for example `0.0.0.0` (also needed inside a container) |
+| `MCP_HTTP_TOKEN` | A long random secret, at least 16 characters. Clients send `Authorization: Bearer <token>`. Without it the server does not start on such an address. |
+
+Behind a reverse proxy on the same machine, `MCP_HTTP_TOKEN` alone is enough. Use HTTPS on any network you do not control.
+
 ### Environment Variables
 
 **Transport Configuration:**
-- `TRANSPORT_MODE`: Set to `stdio` or `http` (default: `http` for server mode, `stdio` for MCP clients)
+- `TRANSPORT_MODE`: Set to `stdio` or `http` (default: `stdio`)
 - `PORT`: HTTP server port (default: 3000)
+- `MCP_HTTP_HOST`, `MCP_HTTP_TOKEN`: open HTTP mode to other machines, see above
 - `DEBUG`: Enable debug logging (default: false)
 
 **AWS Configuration:**
